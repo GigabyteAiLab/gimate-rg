@@ -33,28 +33,40 @@ export function createMainWindow() {
     minimizable: true,
     maximizable: false,
     fullscreenable: false,
+    hasShadow: false, // 禁用陰影,減少重繪
+    paintWhenInitiallyHidden: true, // 初始隱藏時也繪製
+    useContentSize: true, // 使用內容大小而非視窗大小
     ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false,
-      zoomFactor: 1.0 // 固定縮放比例為 1.0,防止 DPI 自動縮放
+      zoomFactor: 1.0, // 固定縮放比例為 1.0,防止 DPI 自動縮放
+      disableHardwareAcceleration: false, // 保持硬體加速
+      enableWebSQL: false
     }
   })
 
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
+    // 確保初始大小正確
+    mainWindow.setSize(windowWidth, windowHeight, false)
+    mainWindow.setContentSize(windowWidth, windowHeight, false)
   })
 
   // 監聽視窗移動,確保在不同 DPI 螢幕間保持一致的大小
   mainWindow.on('move', () => {
-    const [x, y] = mainWindow.getPosition()
-    const currentDisplay = screen.getDisplayNearestPoint({ x, y })
-    const [width, height] = mainWindow.getSize()
+    // 強制保持固定大小,不受 DPI 影響
+    mainWindow.setSize(windowWidth, windowHeight, false)
+    mainWindow.setContentSize(windowWidth, windowHeight, false)
+  })
 
-    // 如果視窗大小因為 DPI 變化而改變,重置為固定大小
+  // 監聽視窗大小改變
+  mainWindow.on('resize', () => {
+    const [width, height] = mainWindow.getSize()
+    // 如果大小被改變,立即恢復
     if (width !== windowWidth || height !== windowHeight) {
-      console.log(`視窗大小異常: ${width}x${height}, 重置為: ${windowWidth}x${windowHeight}`)
       mainWindow.setSize(windowWidth, windowHeight, false)
+      mainWindow.setContentSize(windowWidth, windowHeight, false)
     }
   })
 

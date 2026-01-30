@@ -6,6 +6,12 @@ import { updateChatWindowPosition } from './window/chatWindow.js'
 import { createTray } from './tray/tray.js'
 import { setupIpcHandlers } from './ipc/ipcHandlers.js'
 
+// 禁用 DPI 感知,避免視窗在不同螢幕上自動縮放
+if (process.platform === 'win32') {
+  app.commandLine.appendSwitch('high-dpi-support', '1')
+  app.commandLine.appendSwitch('force-device-scale-factor', '1')
+}
+
 // 單例鎖定處理
 const hasLock = setupSingleInstance((event, commandLine, workingDirectory) => {
   const mainWindow = getMainWindow()

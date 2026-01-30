@@ -136,10 +136,6 @@ function setupWindowHandlers() {
     const totalWidth = maxX - minX
     const totalHeight = maxY - minY
 
-    console.log(`螢幕資訊: ${displays.length} 個螢幕`)
-    console.log(`總範圍: X(${minX} ~ ${maxX}), Y(${minY} ~ ${maxY})`)
-    console.log(`總尺寸: ${totalWidth} x ${totalHeight}`)
-
     return {
       width: totalWidth,
       height: totalHeight,
@@ -158,16 +154,41 @@ function setupWindowHandlers() {
   ipcMain.on('set-window-position', (event, { x, y }) => {
     const mainWindow = getMainWindow()
     if (mainWindow) {
+      // 驗證座標值是否有效
+      if (!isFinite(x) || !isFinite(y)) {
+        console.warn('Invalid window position:', { x, y })
+        return
+      }
+
       const newX = Math.round(x)
       const newY = Math.round(y)
 
-      // 檢查新位置在哪個螢幕上
-      const displays = screen.getAllDisplays()
-      const targetDisplay = screen.getDisplayNearestPoint({ x: newX, y: newY })
+      // 再次驗證四捨五入後的值
+      if (!isFinite(newX) || !isFinite(newY)) {
+        console.warn('Invalid rounded position:', { newX, newY })
+        return
+      }
 
-      // 如果 DPI 不同,可能需要調整
-      // Electron 會自動處理大部分 DPI 問題,但我們確保視窗保持原始大小
-      mainWindow.setPosition(newX, newY, false) // false = 不使用動畫
+      try {
+        // 固定視窗大小為 200x200
+        const FIXED_WIDTH = 200
+        const FIXED_HEIGHT = 200
+
+        // 先設定大小再移動位置,避免 DPI 縮放
+        mainWindow.setSize(FIXED_WIDTH, FIXED_HEIGHT, false)
+        mainWindow.setPosition(newX, newY, false) // false = 不使用動畫
+
+        // 再次確保大小正確(雙重保險)
+        setTimeout(() => {
+          const [currentWidth, currentHeight] = mainWindow.getSize()
+          if (currentWidth !== FIXED_WIDTH || currentHeight !== FIXED_HEIGHT) {
+            mainWindow.setSize(FIXED_WIDTH, FIXED_HEIGHT, false)
+            mainWindow.setContentSize(FIXED_WIDTH, FIXED_HEIGHT, false)
+          }
+        }, 0)
+      } catch (error) {
+        console.error('Error setting window position:', error)
+      }
     }
   })
 }

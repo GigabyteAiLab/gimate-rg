@@ -108,6 +108,25 @@ export function useLive2DModel() {
   const playIdleMotion = (idleIndex = 0, forceImmediate = false) => {
     if (!model) return
 
+    // 先強制重置角度，防止滑鼠追蹤殘留
+    if (model.internalModel && model.internalModel.coreModel) {
+      try {
+        const angleParams = [
+          'ParamAngleX', 'ParamAngleY', 'ParamAngleZ',
+          'ParamBodyAngleX', 'ParamBodyAngleY', 'ParamBodyAngleZ'
+        ]
+
+        angleParams.forEach(paramName => {
+          const paramIndex = model.internalModel.coreModel.getParamIndex(paramName)
+          if (paramIndex >= 0) {
+            model.internalModel.coreModel.setParamFloat(paramIndex, 0)
+          }
+        })
+      } catch (error) {
+        // 忽略錯誤
+      }
+    }
+
     try {
       const possibleNames = ['Idle', 'idle', 'IDLE']
       let success = false
@@ -138,6 +157,25 @@ export function useLive2DModel() {
     if (!model || !model.internalModel) {
       console.warn('playTalkingMotion: 模型尚未載入')
       return
+    }
+
+    // 先強制重置角度，防止滑鼠追蹤殘留
+    if (model.internalModel.coreModel) {
+      try {
+        const angleParams = [
+          'ParamAngleX', 'ParamAngleY', 'ParamAngleZ',
+          'ParamBodyAngleX', 'ParamBodyAngleY', 'ParamBodyAngleZ'
+        ]
+
+        angleParams.forEach(paramName => {
+          const paramIndex = model.internalModel.coreModel.getParamIndex(paramName)
+          if (paramIndex >= 0) {
+            model.internalModel.coreModel.setParamFloat(paramIndex, 0)
+          }
+        })
+      } catch (error) {
+        // 忽略錯誤
+      }
     }
 
     try {
@@ -176,6 +214,25 @@ export function useLive2DModel() {
         currentPlayingMotion.value.group.toLowerCase() === 'walk' &&
         currentPlayingMotion.value.index === motionIndex) {
       return
+    }
+
+    // 先強制重置角度，防止滑鼠追蹤殘留影響走路動畫
+    if (model.internalModel && model.internalModel.coreModel) {
+      try {
+        const angleParams = [
+          'ParamAngleX', 'ParamAngleY', 'ParamAngleZ',
+          'ParamBodyAngleX', 'ParamBodyAngleY', 'ParamBodyAngleZ'
+        ]
+
+        angleParams.forEach(paramName => {
+          const paramIndex = model.internalModel.coreModel.getParamIndex(paramName)
+          if (paramIndex >= 0) {
+            model.internalModel.coreModel.setParamFloat(paramIndex, 0)
+          }
+        })
+      } catch (error) {
+        // 忽略錯誤
+      }
     }
 
     try {
@@ -342,39 +399,37 @@ export function useLive2DModel() {
 
     console.log('✅ 啟用 Live2D 滑鼠追蹤')
 
-    // 先重置角度到中心位置
-    if (model.internalModel && model.internalModel.focusController) {
-      model.internalModel.focusController.focus(0, 0)
-      console.log('✓ 啟用前先重置焦點到中心 (0, 0)')
-    }
-
-    // 重置所有角度參數
+    // 先強制重置所有角度參數到 0
     if (model.internalModel && model.internalModel.coreModel) {
       try {
-        const paramAngleX = model.internalModel.coreModel.getParamIndex('ParamAngleX')
-        const paramAngleY = model.internalModel.coreModel.getParamIndex('ParamAngleY')
-        const paramAngleZ = model.internalModel.coreModel.getParamIndex('ParamAngleZ')
-        const paramBodyAngleX = model.internalModel.coreModel.getParamIndex('ParamBodyAngleX')
-        const paramBodyAngleY = model.internalModel.coreModel.getParamIndex('ParamBodyAngleY')
-        const paramBodyAngleZ = model.internalModel.coreModel.getParamIndex('ParamBodyAngleZ')
+        const angleParams = [
+          'ParamAngleX', 'ParamAngleY', 'ParamAngleZ',
+          'ParamBodyAngleX', 'ParamBodyAngleY', 'ParamBodyAngleZ'
+        ]
 
-        if (paramAngleX >= 0) model.internalModel.coreModel.setParamFloat(paramAngleX, 0)
-        if (paramAngleY >= 0) model.internalModel.coreModel.setParamFloat(paramAngleY, 0)
-        if (paramAngleZ >= 0) model.internalModel.coreModel.setParamFloat(paramAngleZ, 0)
-        if (paramBodyAngleX >= 0) model.internalModel.coreModel.setParamFloat(paramBodyAngleX, 0)
-        if (paramBodyAngleY >= 0) model.internalModel.coreModel.setParamFloat(paramBodyAngleY, 0)
-        if (paramBodyAngleZ >= 0) model.internalModel.coreModel.setParamFloat(paramBodyAngleZ, 0)
+        angleParams.forEach(paramName => {
+          const paramIndex = model.internalModel.coreModel.getParamIndex(paramName)
+          if (paramIndex >= 0) {
+            model.internalModel.coreModel.setParamFloat(paramIndex, 0)
+          }
+        })
 
-        console.log('✓ 啟用前重置角度參數到 0')
+        console.log('✓ 啟用前重置所有角度參數到 0')
       } catch (error) {
         console.log('重置角度參數時出錯:', error)
       }
     }
 
-    // 啟用 focusController
+    // 重置焦點到中心位置
     if (model.internalModel && model.internalModel.focusController) {
-      model.internalModel.focusController.enabled = true
-      console.log('✓ focusController.enabled = true')
+      model.internalModel.focusController.focus(0, 0)
+      console.log('✓ 重置焦點到中心 (0, 0)')
+
+      // 稍微延遲後才啟用，確保重置完成
+      setTimeout(() => {
+        model.internalModel.focusController.enabled = true
+        console.log('✓ focusController.enabled = true')
+      }, 50)
     }
 
     // 設置滑鼠追蹤目標
@@ -398,47 +453,49 @@ export function useLive2DModel() {
 
     console.log('❌ 停用 Live2D 滑鼠追蹤並重置角度')
 
-    // 方法1: 使用 focusController
+    // 先停用 focusController
     if (model.internalModel && model.internalModel.focusController) {
       model.internalModel.focusController.enabled = false
       console.log('✓ focusController.enabled = false')
-
-      // 重置焦點位置到中心 (0, 0)
-      model.internalModel.focusController.focus(0, 0)
-      console.log('✓ 重置焦點位置到中心 (0, 0)')
     }
 
-    // 方法2: 重置 Live2D 內部模型的角度參數
-    if (model.internalModel && model.internalModel.coreModel) {
-      try {
-        // 重置角度相關的參數
-        const paramAngleX = model.internalModel.coreModel.getParamIndex('ParamAngleX')
-        const paramAngleY = model.internalModel.coreModel.getParamIndex('ParamAngleY')
-        const paramAngleZ = model.internalModel.coreModel.getParamIndex('ParamAngleZ')
-        const paramBodyAngleX = model.internalModel.coreModel.getParamIndex('ParamBodyAngleX')
-        const paramBodyAngleY = model.internalModel.coreModel.getParamIndex('ParamBodyAngleY')
-        const paramBodyAngleZ = model.internalModel.coreModel.getParamIndex('ParamBodyAngleZ')
-
-        if (paramAngleX >= 0) model.internalModel.coreModel.setParamFloat(paramAngleX, 0)
-        if (paramAngleY >= 0) model.internalModel.coreModel.setParamFloat(paramAngleY, 0)
-        if (paramAngleZ >= 0) model.internalModel.coreModel.setParamFloat(paramAngleZ, 0)
-        if (paramBodyAngleX >= 0) model.internalModel.coreModel.setParamFloat(paramBodyAngleX, 0)
-        if (paramBodyAngleY >= 0) model.internalModel.coreModel.setParamFloat(paramBodyAngleY, 0)
-        if (paramBodyAngleZ >= 0) model.internalModel.coreModel.setParamFloat(paramBodyAngleZ, 0)
-
-        console.log('✓ 重置角度參數到 0')
-      } catch (error) {
-        console.log('重置角度參數時出錯:', error)
-      }
-    }
-
-    // 方法3: 清除滑鼠追蹤目標
+    // 清除滑鼠追蹤目標
     if (model.trackers && model.trackers.mouse) {
       model.trackers.mouse.target = null
       console.log('✓ mouse.target = null')
     }
 
-    // 方法4: 停用 PIXI 互動(但保留點擊功能)
+    // 強制重置所有角度參數並鎖定
+    if (model.internalModel && model.internalModel.coreModel) {
+      try {
+        const angleParams = [
+          'ParamAngleX', 'ParamAngleY', 'ParamAngleZ',
+          'ParamBodyAngleX', 'ParamBodyAngleY', 'ParamBodyAngleZ'
+        ]
+
+        // 多次重置確保生效
+        for (let i = 0; i < 3; i++) {
+          angleParams.forEach(paramName => {
+            const paramIndex = model.internalModel.coreModel.getParamIndex(paramName)
+            if (paramIndex >= 0) {
+              model.internalModel.coreModel.setParamFloat(paramIndex, 0)
+            }
+          })
+        }
+
+        console.log('✓ 強制重置所有角度參數到 0')
+      } catch (error) {
+        console.log('重置角度參數時出錯:', error)
+      }
+    }
+
+    // 重置焦點位置到中心
+    if (model.internalModel && model.internalModel.focusController) {
+      model.internalModel.focusController.focus(0, 0)
+      console.log('✓ 重置焦點位置到中心 (0, 0)')
+    }
+
+    // 停用按鈕模式
     model.buttonMode = false
     console.log('✓ buttonMode = false')
   }

@@ -4,14 +4,16 @@ export function useCharacterMovement() {
   const isWalkingEnabled = ref(true)
   const isWalking = ref(false)
 
-  let walkingInterval = null
+  let walkingRafId = null
   let targetX = 0
   let targetY = 0
   let movementTimer = 0
   let currentMovementDuration = 0
+  let lastMoveTime = 0
 
-  const walkSpeed = 2
-  const walkInterval = 100
+  const walkSpeedX = 1.5  // 左右移動速度 (降低)
+  const walkSpeedY = 1.5  // 上下移動速度 (提高)
+  const moveInterval = 16  // 約 60fps
   const minMovementTime = 3000
   const maxMovementTime = 8000
 
@@ -49,9 +51,8 @@ export function useCharacterMovement() {
 
   // 開始角色移動
   const startWalking = async (callbacks = {}) => {
-    if (walkingInterval) return
+    if (walkingRafId) return
 
-    console.log('開始角色移動')
     isWalking.value = true
 
     if (callbacks.onStart) callbacks.onStart()
@@ -59,35 +60,30 @@ export function useCharacterMovement() {
     const screenInfo = await window.api.getScreenSize()
     const windowSize = await window.api.getWindowSize()
 
-    // 顯示多螢幕資訊
-    console.log('螢幕資訊:', {
-      總寬度: screenInfo.width,
-      總高度: screenInfo.height,
-      最小X: screenInfo.minX,
-      最小Y: screenInfo.minY,
-      螢幕數量: screenInfo.displays?.length || 1
-    })
+    // 生成初始目標
+    const initialTarget = await generateNewTarget()
+    targetX = initialTarget.x
+    targetY = initialTarget.y
 
-    if (screenInfo.displays) {
-      screenInfo.displays.forEach((display, index) => {
-        console.log(`  螢幕 ${index + 1}:`, {
-          範圍: `X(${display.bounds.x} ~ ${display.bounds.x + display.bounds.width}), Y(${display.bounds.y} ~ ${display.bounds.y + display.bounds.height})`,
-          尺寸: `${display.bounds.width}x${display.bounds.height}`,
-          縮放: display.scaleFactor
-        })
-      })
-    }
+    // 使用 requestAnimationFrame 實現流暢移動
+    const moveToTarget = async (timestamp) => {
+      if (!isWalking.value) return
 
-    // 移動邏輯
-    const moveToTarget = async () => {
+      // 控制更新頻率
+      if (timestamp - lastMoveTime < moveInterval) {
+        walkingRafId = requestAnimationFrame(moveToTarget)
+        return
+      }
+      lastMoveTime = timestamp
+
       const currentPos = await window.api.getWindowPosition()
       const currentX = currentPos.x
       const currentY = currentPos.y
 
-      movementTimer += walkInterval
+      movementTimer += moveInterval
 
-      const reachedTarget = Math.abs(currentX - targetX) < walkSpeed * 2 &&
-                            Math.abs(currentY - targetY) < walkSpeed * 2
+      const reachedTarget = Math.abs(currentX - targetX) < walkSpeedX * 2 &&
+                            Math.abs(currentY - targetY) < walkSpeedY * 2
       const timeToChange = movementTimer >= currentMovementDuration
 
       if (reachedTarget || timeToChange) {
@@ -106,13 +102,13 @@ export function useCharacterMovement() {
       let newX = currentX
       let newY = currentY
 
-      if (Math.abs(currentX - targetX) > walkSpeed) {
-        newX = currentX + (direction === 'right' ? walkSpeed : -walkSpeed)
+      if (Math.abs(currentX - targetX) > walkSpeedX) {
+        newX = currentX + (direction === 'right' ? walkSpeedX : -walkSpeedX)
       }
 
-      if (Math.abs(currentY - targetY) > walkSpeed * 0.5) {
+      if (Math.abs(currentY - targetY) > walkSpeedY) {
         const yDirection = targetY > currentY ? 1 : -1
-        newY = currentY + (yDirection * walkSpeed * 0.5)
+        newY = currentY + (yDirection * walkSpeedY)
       }
 
       // 支援多螢幕 - 使用螢幕的實際範圍
@@ -132,23 +128,25 @@ export function useCharacterMovement() {
       }
 
       window.api.setWindowPosition(newX, newY)
+
+      // 繼續下一幀
+      walkingRafId = requestAnimationFrame(moveToTarget)
     }
 
-    const initialTarget = await generateNewTarget()
-    targetX = initialTarget.x
-    targetY = initialTarget.y
-
-    walkingInterval = setInterval(moveToTarget, walkInterval)
+    // 啟動動畫循環
+    lastMoveTime = performance.now()
+    walkingRafId = requestAnimationFrame(moveToTarget)
   }
 
   // 停止角色移動
   const stopWalking = (callbacks = {}) => {
-    if (walkingInterval) {
-      clearInterval(walkingInterval)
-      walkingInterval = null
+    if (walkingRafId) {
+      cancelAnimationFrame(walkingRafId)
+      walkingRafId = null
       isWalking.value = false
       movementTimer = 0
       currentMovementDuration = 0
+      lastMoveTime = 0
       console.log('停止角色移動')
 
       if (callbacks.onStop) callbacks.onStop()

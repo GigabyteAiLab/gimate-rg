@@ -1,6 +1,7 @@
 import { BrowserWindow, screen } from 'electron'
 import { join } from 'path'
 import { is } from '@electron-toolkit/utils'
+import { getMainWindow } from './mainWindow.js'
 
 let contextMenuWindow = null
 
@@ -83,6 +84,12 @@ export function createContextMenuWindow(x, y, menuData) {
   // 失去焦點時關閉選單
   contextMenuWindow.on('blur', () => {
     if (contextMenuWindow) {
+      // 通知主視窗選單已關閉（沒有執行任何操作）
+      const mainWindow = getMainWindow()
+      if (mainWindow) {
+        mainWindow.webContents.send('context-menu-action', { type: 'menu-closed' })
+      }
+
       contextMenuWindow.close()
       contextMenuWindow = null
     }

@@ -7,6 +7,7 @@ export function useWindowDrag() {
   let startY = 0
   let windowStartX = 0
   let windowStartY = 0
+  let rafId = null
 
   // 開始拖拽視窗
   const startDrag = async (e) => {
@@ -21,21 +22,36 @@ export function useWindowDrag() {
     document.body.style.cursor = 'move'
   }
 
-  // 拖拽視窗中
+  // 拖拽視窗中 - 使用 requestAnimationFrame 提升流暢度
   const onDrag = (e) => {
     if (!isDragging.value) return
 
-    const deltaX = e.screenX - startX
-    const deltaY = e.screenY - startY
+    // 取消上一幀的更新
+    if (rafId) {
+      cancelAnimationFrame(rafId)
+    }
 
-    const newX = windowStartX + deltaX
-    const newY = windowStartY + deltaY
+    // 在下一幀更新位置
+    rafId = requestAnimationFrame(() => {
+      const deltaX = e.screenX - startX
+      const deltaY = e.screenY - startY
 
-    window.api.setWindowPosition(newX, newY)
+      const newX = windowStartX + deltaX
+      const newY = windowStartY + deltaY
+
+      // 驗證座標值是否有效
+      if (isFinite(newX) && isFinite(newY)) {
+        window.api.setWindowPosition(newX, newY)
+      }
+    })
   }
 
   // 停止拖拽視窗
   const stopDrag = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId)
+      rafId = null
+    }
     isDragging.value = false
     document.body.style.cursor = 'default'
   }

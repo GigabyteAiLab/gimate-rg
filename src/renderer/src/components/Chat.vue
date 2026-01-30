@@ -873,7 +873,7 @@ onUnmounted(() => {
         <div class="titlebar-button" @click="toggleSettings" :title="showSettings ? '返回對話' : '設定'">
           <svg viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="3"></circle>
-            <path d="M12 1v6m0 6v6m-5.196-14a10.002 10.002 0 019.196 0m-9.196 14a10.002 10.002 0 009.196 0M1 12h6m6 0h6"></path>
+            <path d="M12 2.69l1.45 1.45A2 2 0 0 0 15.24 5h2.05a2 2 0 0 1 2 2v2.05a2 2 0 0 0 .86 1.79L21.31 12l-1.16 1.16a2 2 0 0 0-.86 1.79V17a2 2 0 0 1-2 2h-2.05a2 2 0 0 0-1.79.86L12 21.31l-1.45-1.45A2 2 0 0 0 8.76 19H6.71a2 2 0 0 1-2-2v-2.05a2 2 0 0 0-.86-1.79L2.69 12l1.16-1.16a2 2 0 0 0 .86-1.79V7a2 2 0 0 1 2-2h2.05a2 2 0 0 0 1.79-.86z"></path>
           </svg>
         </div>
         <div class="titlebar-button" @click="toggleWindowSize" :title="isExpanded ? '縮小視窗' : '放大視窗'">
