@@ -27,7 +27,8 @@ const aiMode = ref('local'); // 'cloud' 或 'local' - 預設使用地端
 const cloudProvider = ref('gemini'); // 'gemini', 'openai', 'claude' 等
 const cloudModel = ref('gemini-3-flash-preview');
 const apiKey = ref('');
-const localEndpoint = ref('http://localhost:8912'); // 預設 Ollama 端點
+const localEndpoint = ref('http://localhost:5000/llm_inference'); // 預設地端 AI 完整路徑
+const localResponseMode = ref('streaming'); // 'streaming' 或 'normal' - 預設串流模式
 
 // 為每個 AI 供應商儲存的 API Key
 const apiKeys = ref({
@@ -124,7 +125,8 @@ const saveSettings = () => {
     cloudProvider: cloudProvider.value,
     cloudModel: cloudModel.value,
     apiKeys: apiKeys.value, // 儲存所有供應商的 API Keys
-    localEndpoint: localEndpoint.value
+    localEndpoint: localEndpoint.value,
+    localResponseMode: localResponseMode.value // 儲存地端回傳模式
   };
   localStorage.setItem('chatSettings', JSON.stringify(settings));
 
@@ -168,11 +170,13 @@ const loadSettings = () => {
         apiKey.value = apiKeys.value[cloudProvider.value] || '';
       }
 
-      localEndpoint.value = settings.localEndpoint || 'http://localhost:11434';
+      localEndpoint.value = settings.localEndpoint || 'http://localhost:5000/llm_inference';
+      localResponseMode.value = settings.localResponseMode || 'streaming'; // 預設串流模式
       console.log('✅ 設定已載入（預設地端模式）');
     } else {
       // 沒有儲存的設定，使用預設值
       aiMode.value = 'local';
+      localResponseMode.value = 'streaming'; // 預設串流模式
     }
   } catch (error) {
     console.error('❌ 載入設定失敗:', error);
@@ -214,7 +218,8 @@ const addMessage = (content, isUser = false, isSystem = false) => {
 const addAIConfigMessage = () => {
   let configText = '';
   if (aiMode.value === 'local') {
-    configText = `🖥️ 切換至地端 AI - 本地模型`;
+    const modeText = localResponseMode.value === 'streaming' ? '串流模式' : '一般模式';
+    configText = `🖥️ 切換至地端 AI - 本地模型 (${modeText})`;
   } else {
     const modelLabel = modelOptions[cloudProvider.value]?.find(m => m.value === cloudModel.value)?.label || cloudModel.value;
     configText = `☁️ 切換至雲端 AI - ${cloudProviders.find(p => p.value === cloudProvider.value)?.label} (${modelLabel})`;
@@ -320,24 +325,130 @@ const sendMessage = async () => {
 
     if (aiMode.value === 'local') {
       // 呼叫地端 AI
-      const response = await fetch(`${localEndpoint.value}/api/generate`, {
+      console.log('🌐 正在連接地端 AI:', localEndpoint.value);
+      console.log('📤 請求參數:', {
+        current_mode: {
+          Input_Text: message
+        }
+      });
+      console.log('📋 回傳模式:', localResponseMode.value);
+
+      const response = await fetch(localEndpoint.value, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: cloudModel.value,
-          prompt: message,
-          stream: false
+          current_mode: {
+            Input_Text: message
+          }
         })
       });
 
+      console.log('📥 回應狀態:', response.status, response.statusText);
+
       if (!response.ok) {
-        throw new Error('地端 AI 呼叫失敗');
+        const errorText = await response.text();
+        console.error('❌ 伺服器回應錯誤:', errorText);
+        throw new Error(`地端 AI 呼叫失敗 (${response.status}): ${errorText}`);
       }
 
-      const data = await response.json();
-      aiResponse = data.response || '抱歉，我無法生成回應。';
+      // 隱藏打字指示器
+      isTyping.value = false;
+
+      if (localResponseMode.value === 'streaming') {
+        // 串流模式
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+
+        // 先添加一個空訊息
+        const time = new Date().toLocaleTimeString('zh-TW', {
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        const messageIndex = messages.value.length;
+        messages.value.push({
+          content: '',
+          isUser: false,
+          time
+        });
+
+        nextTick(() => {
+          scrollToBottom();
+        });
+
+        // 開始嘴形動畫 (預估會有內容)
+        let hasStartedMouth = false;
+
+        // 讀取串流資料
+        while (true) {
+          const { done, value } = await reader.read();
+
+          if (done) {
+            console.log('✅ 串流結束');
+            break;
+          }
+
+          // 解碼資料
+          const chunk = decoder.decode(value, { stream: true });
+          console.log('📦 收到資料塊:', chunk);
+
+          // 將資料加入回應
+          aiResponse += chunk;
+          messages.value[messageIndex].content = aiResponse;
+
+          // 第一次收到資料時開始嘴形動畫
+          if (!hasStartedMouth && aiResponse.length > 0) {
+            hasStartedMouth = true;
+            window.electron.ipcRenderer.send('control-motion', { isTalking: true });
+            window.electron.ipcRenderer.send('control-mouth', { isOpen: true });
+
+            // 開始嘴形動畫計時器
+            if (mouthAnimationTimer) {
+              clearInterval(mouthAnimationTimer);
+            }
+            mouthAnimationTimer = setInterval(() => {
+              const isOpen = Math.random() > 0.3;
+              window.electron.ipcRenderer.send('control-mouth', { isOpen });
+            }, 80);
+          }
+
+          // 滾動到底部
+          nextTick(() => {
+            scrollToBottom();
+          });
+
+          // 檢查是否應該停止
+          if (shouldStopResponse) {
+            reader.cancel();
+            messages.value[messageIndex].content += ' [已中斷]';
+            console.log('⛔ 使用者中斷串流');
+            break;
+          }
+        }
+
+        // 停止嘴形動畫
+        if (mouthAnimationTimer) {
+          clearInterval(mouthAnimationTimer);
+          mouthAnimationTimer = null;
+          window.electron.ipcRenderer.send('control-mouth', { isOpen: true });
+          window.electron.ipcRenderer.send('control-motion', { isTalking: false });
+        }
+
+        console.log('✅ 完整回應:', aiResponse);
+
+        // 直接返回,不需要再次顯示訊息
+        isWaitingResponse.value = false;
+        return;
+      } else {
+        // 一般模式（非串流）
+        const data = await response.json();
+        console.log('📥 收到回應:', data);
+
+        // 根據實際 API 回應格式調整
+        aiResponse = data.response || data.text || data.content || JSON.stringify(data);
+        console.log('✅ 完整回應:', aiResponse);
+      }
     } else {
       // 呼叫雲端 AI
       if (!apiKey.value) {
@@ -429,8 +540,21 @@ const sendMessage = async () => {
 
     // 根據 AI 模式顯示不同的錯誤訊息
     let errorMessage = '抱歉，AI 服務暫時無法使用。請稍後再試。';
+
     if (aiMode.value === 'local') {
-      errorMessage = `抱歉，地端 AI 服務無法連接。請確認服務是否正在運行 (${localEndpoint.value})`;
+      // 檢查是否為連接錯誤
+      if (error.message.includes('Failed to fetch') || error.name === 'TypeError') {
+        errorMessage = `❌ 無法連接到地端 AI 服務\n\n` +
+          `📍 API 路徑: ${localEndpoint.value}\n` +
+          `📋 回傳模式: ${localResponseMode.value === 'streaming' ? '串流模式' : '一般模式'}\n\n` +
+          `請確認：\n` +
+          `1. 後端服務是否正在運行？\n` +
+          `2. API 路徑是否正確？\n` +
+          `3. 防火牆是否允許連接？\n\n` +
+          `💡 提示：可以在設定中修改 API 路徑`;
+      } else {
+        errorMessage = `抱歉，地端 AI 服務發生錯誤：\n${error.message}`;
+      }
     } else if (aiMode.value === 'cloud') {
       errorMessage = `抱歉，${cloudProvider.value.toUpperCase()} API 呼叫失敗。請檢查 API 金鑰是否正確。`;
     }
@@ -826,17 +950,29 @@ onUnmounted(() => {
 
         <!-- 地端 AI 設定 -->
         <div v-if="aiMode === 'local'" class="local-settings">
-          <!-- 端點設定 -->
+          <!-- API 路徑設定 -->
           <div class="setting-group">
-            <label class="setting-label">服務端點</label>
+            <label class="setting-label">API 路徑</label>
             <input
               v-model="localEndpoint"
               type="text"
               class="setting-input"
-              placeholder="http://localhost:11434"
+              placeholder="http://localhost:5000/llm_inference"
             />
             <div class="setting-hint">
-              💡 範例: http://localhost:11434 (Ollama) 或 http://192.168.1.100:5000
+              💡 請輸入完整的 API 路徑（包含協議、IP/域名、Port 和端點 ex: http://localhost:5000/llm_inference）
+            </div>
+          </div>
+
+          <!-- 回傳模式選擇 -->
+          <div class="setting-group">
+            <label class="setting-label">回傳模式</label>
+            <select v-model="localResponseMode" class="setting-select">
+              <option value="streaming">📡 串流模式 (Streaming)</option>
+              <option value="normal">📄 一般模式 (Normal)</option>
+            </select>
+            <div class="setting-hint">
+              💡 串流模式：即時接收回應，適合長文本；一般模式：一次性接收完整回應
             </div>
           </div>
         </div>
