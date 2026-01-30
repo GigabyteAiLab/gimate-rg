@@ -1,0 +1,118 @@
+{
+	"Version": 3,
+	"Parameters": [
+		{
+			"Id": "ParamAngleX",
+			"GroupId": "",
+			"Name": "角度 X"
+		},
+		{
+			"Id": "ParamAngleY",
+			"GroupId": "",
+			"Name": "角度 Y"
+		},
+		{
+			"Id": "ParamAngleZ",
+			"GroupId": "",
+			"Name": "角度 Z"
+		},
+		{
+			"Id": "ParamEyeLOpen",
+			"GroupId": "",
+			"Name": "左眼 开闭"
+		},
+		{
+			"Id": "ParamEyeROpen",
+			"GroupId": "",
+			"Name": "右眼 开闭"
+		},
+		{
+			"Id": "ParamMouthForm",
+			"GroupId": "",
+			"Name": "嘴 变形"
+		},
+		{
+			"Id": "ParamMouthOpenY",
+			"GroupId": "",
+			"Name": "嘴 开闭"
+		},
+		{
+			"Id": "ParamBodyAngleX",
+			"GroupId": "",
+			"Name": "身体旋转 X"
+		},
+		{
+			"Id": "ParamBodyAngleY",
+			"GroupId": "",
+			"Name": "身体旋转 Y"
+		},
+		{
+			"Id": "ParamBodyAngleZ",
+			"GroupId": "",
+			"Name": "身体旋转 Z"
+		},
+		{
+			"Id": "ParamBreath",
+			"GroupId": "",
+			"Name": "呼吸"
+		},
+		{
+			"Id": "Param",
+			"GroupId": "",
+			"Name": "Arm_R_Z"
+		},
+		{
+			"Id": "Param2",
+			"GroupId": "",
+			"Name": "Arm_L_Z"
+		},
+		{
+			"Id": "LegR",
+			"GroupId": "",
+			"Name": "LegR"
+		},
+		{
+			"Id": "Leg_R_X",
+			"GroupId": "",
+			"Name": "Leg_R_X"
+		},
+		{
+			"Id": "LegL",
+			"GroupId": "",
+			"Name": "LegL"
+		},
+		{
+			"Id": "Leg_L_X",
+			"GroupId": "",
+			"Name": "Leg_L_X"
+		},
+		{
+			"Id": "BodyJump",
+			"GroupId": "",
+			"Name": "BodyJump"
+		}
+	],
+	"ParameterGroups": [],
+	"Parts": [
+		{
+			"Id": "Face",
+			"Name": "Face"
+		},
+		{
+			"Id": "Body",
+			"Name": "Body"
+		},
+		{
+			"Id": "Arm",
+			"Name": "Arm"
+		},
+		{
+			"Id": "Leg",
+			"Name": "Leg"
+		},
+		{
+			"Id": "Eye_and_Mouth",
+			"Name": "Eye_and_Mouth"
+		}
+	]
+}

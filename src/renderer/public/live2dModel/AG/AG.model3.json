@@ -1,0 +1,43 @@
+{
+	"Version": 3,
+	"FileReferences": {
+		"Moc": "AG.moc3",
+		"Textures": [
+			"AG.1024/texture_00.png"
+		],
+		"DisplayInfo": "AG.cdi3.json",
+		"Motions": {
+			"Idle": [
+				{
+					"File": "motions/idle_00.motion3.json"
+				}
+			],
+			"TapBody": [
+				{
+					"File": "motions/idle_01.motion3.json"
+				}
+			],
+			"Walk": [
+				{
+					"File": "motions/walkLeft.motion3.json"
+				},
+				{
+					"File": "motions/walkRight.motion3.json"
+				}
+			]
+		}
+	},
+	"Groups": [
+		{
+			"Target": "Parameter",
+			"Name": "EyeBlink",
+			"Ids": []
+		},
+		{
+			"Target": "Parameter",
+			"Name": "LipSync",
+			"Ids": []
+		}
+	],
+	"HitAreas": []
+}
